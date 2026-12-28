@@ -6,7 +6,7 @@ This [pytemplate-uv](https://github.com/yuxuzi/pytemplate-uv) pack gives you a P
 
 Use this for a single operator on one machine with persistent disk. Keep short work inline if losing it is acceptable. Use a shared queue if callers and workers run on different machines.
 
-If you already tried to save November, reopen the original project and skip to [check the request](#check-the-request). Another copy can contain a different job with the same ID.
+If you already tried to save November, reopen the original project and skip to [check the request](#check-the-request). Another copy can contain a different job with the same ID. If you changed the sample, [check against the original input](#if-you-edited-or-lost-samplejson).
 
 ## Try it in a new folder
 
@@ -43,6 +43,23 @@ uv run python -m late_reports check november sample.json
 ```
 
 Expect `"minimumInvoices": 2`. A missing reply calls for another `check` with the original ID and input. Never initialize a replacement database to recover a request.
+
+## If you edited or lost sample.json
+
+Only for the [original sample](invoices/template/sample.json), run this in the same `late-reports` project. It creates a separate input file and checks the saved request. It won't overwrite either file or start a worker.
+
+```sh
+uv run python -c 'import json
+with open("november-original.json", "x", encoding="utf-8") as f:
+    json.dump({"payment": 125, "invoices": [50, 75, 200]}, f)' &&
+uv run python -m late_reports check november november-original.json
+```
+
+If you already created `november-original.json` here, run only the last line. Stop on error or `succeeded`. For `pending`, follow [the worker steps](#check-the-request) with `november-original.json` in place of `sample.json`. For your own batch, use your original input from a backup.
+
+## When would this need another machine?
+
+Keep this sample on SQLite. If a report needs to finish while your machine is off, first [compare the saved answer with a TypeScript job](https://github.com/primitivesystemsdev/examples/blob/9a84d494dfd241a8f66632060df6c1e928c99caa/examples/fastapi-match/WORKER.md). Both checks run offline. If you recovered the original sample above, use `november-original.json` instead of `sample.json` in the check. You can also time a 100-invoice batch without opening your queue.
 
 ## Source
 
