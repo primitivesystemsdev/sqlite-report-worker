@@ -17,7 +17,15 @@ CPA_COPY_HARDLINK=0 uvx --python 3.12 --with create-python-app-core==0.3.3 creat
 cd invoice-cli
 ```
 
-To use reviewed local copies instead, replace the template and extension values with `"file:///absolute/path/to/cpa-templates?subdir=templates/cli-starter"` and `"file:///absolute/path/to/sqlite-report-worker?subdir=cpa"`. Keep the paths quoted.
+To use reviewed local copies, point the generator at the local catalog too.
+With just the two local source paths, version 0.3.3 still asks GitHub for
+the catalog and can stop with `Failed to load template catalog`.
+
+- Add `CPA_CATALOG_URL="file:///absolute/path/to/cpa-templates/templates.json"` before `CPA_COPY_HARDLINK=0` on the same line.
+- Use `--template "file:///absolute/path/to/cpa-templates?subdir=templates/cli-starter"`.
+- Use `--extend "file:///absolute/path/to/sqlite-report-worker?subdir=cpa"`.
+
+Keep the paths quoted. uv may still need to download packages.
 
 Stop on any error. Review the generated files. Only in the new app, install the starter dependencies and create its lockfile.
 
