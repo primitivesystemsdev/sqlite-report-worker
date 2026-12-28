@@ -1,0 +1,74 @@
+"""Run the installed commands in fresh processes, never on the project's queue."""
+
+import json
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+PACKAGE = "{{ package_name }}"
+PROJECT = Path(__file__).resolve().parents[1]
+
+
+class Reports(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        shutil.copytree(PROJECT / PACKAGE, self.root / PACKAGE,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copyfile(PROJECT / "sample.json", self.root / "sample.json")
+
+    def cli(self, *args, ok=True):
+        proc = subprocess.run(
+            [sys.executable, "-EB", "-m", PACKAGE, *args],
+            cwd=self.root, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(proc.returncode, 0 if ok else 1, proc.stderr)
+        return proc.stdout if ok else proc.stderr
+
+    def test_lost_reply_and_targeted_pickup(self):
+        job = ("november", "sample.json")
+        self.cli("check", *job, ok=False)
+        database = self.root / "reports.sqlite"
+        self.assertFalse(database.exists())
+        self.cli("init")
+        self.cli("save", "october", "sample.json")
+        self.cli("save", *job)  # Discard the first reply.
+        before = database.read_bytes()
+        self.assertEqual(json.loads(self.cli("check", *job))["state"], "pending")
+        (self.root / "other.json").write_text('{"payment": 125, "invoices": [125]}')
+        for command in ("save", "check", "work"):
+            self.assertIn("original input", self.cli(command, "november", "other.json", ok=False))
+        self.assertEqual(before, database.read_bytes())
+        self.cli("work", *job)  # Discard the worker reply too.
+        answer = json.loads(self.cli("check", *job))
+        self.assertEqual(answer["result"], {"minimumInvoices": 2})
+        self.assertEqual(json.loads(self.cli("work", *job)), answer)
+        self.assertEqual(json.loads(self.cli("check", "october", "sample.json"))["state"], "pending")
+
+    def test_reject_ambiguous_amounts(self):
+        self.cli("init")
+        for payment in ("true", "250001", '50, "payment": 125'):
+            with self.subTest(payment=payment):
+                (self.root / "batch.json").write_text(
+                    '{"invoices": [125], "payment": ' + payment + "}"
+                )
+                self.assertIn("batch format", self.cli("save", "report", "batch.json", ok=False))
+        self.assertIn("missing", self.cli("check", "report", "sample.json", ok=False))
+
+    def test_changed_calculation(self):
+        self.cli("init")
+        self.cli("save", "report", "sample.json")
+        model = self.root / PACKAGE / "calculation.py"
+        original = model.read_bytes()
+        model.write_bytes(original + b"\n# A different revision\n")
+        self.assertIn("original input", self.cli("work", "report", "sample.json", ok=False))
+        model.write_bytes(original)
+        self.assertEqual(json.loads(self.cli("check", "report", "sample.json"))["state"], "pending")
+
+
+if __name__ == "__main__":
+    unittest.main()

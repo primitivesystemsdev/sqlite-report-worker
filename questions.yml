@@ -1,0 +1,14 @@
+profile:
+  type: str
+  choices: [invoices]
+project_name:
+  type: str
+  validator: "{% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}Use lowercase words separated by hyphens.{% endif %}"
+package_name:
+  type: str
+  default: "{{ project_name | replace('-', '_') }}"
+components:
+  type: str
+  multiselect: true
+  choices: []
+  default: []

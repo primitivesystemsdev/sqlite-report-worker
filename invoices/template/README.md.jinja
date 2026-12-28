@@ -1,0 +1,43 @@
+# {{ project_name }}
+
+Run from this directory with uv and Python 3.11 or later. The tests use temporary queues.
+
+```sh
+uv run python -m unittest discover -s tests
+```
+
+## Save once
+
+Only for a fresh project, create the queue and save the sample job. A successful save returns a receipt with state `pending`.
+
+```sh
+uv run python -m {{ package_name }} init &&
+uv run python -m {{ package_name }} save november sample.json
+```
+
+## Recover or finish
+
+If the save or worker reply is missing, check the same ID, input and calculation in the original project. The check never runs the calculation or saves another request.
+
+```sh
+uv run python -m {{ package_name }} check november sample.json
+```
+
+Stop on error or `succeeded`. If the request is `pending`, review [the calculation]({{ package_name }}/calculation.py) before running it with your permissions. Start only one worker.
+
+```sh
+uv run python -m {{ package_name }} work november sample.json &&
+uv run python -m {{ package_name }} check november sample.json
+```
+
+The result is `{"minimumInvoices": 2}`. The 50 and 75 cent invoices cover 125 cents. Each invoice can be used once. An impossible payment returns `null` for the count.
+
+## Try a different batch
+
+Copy [sample.json](sample.json), use synthetic amounts and pick a new ID. Pass that same file and ID to `save`, `check` and `work`. Use 1–100 invoices and whole cents from 1 through 250,000. Input must be a UTF-8 JSON object up to 64 KiB. IDs accept up to 64 letters, digits, hyphens or underscores. The order of invoices matters when matching a saved request.
+
+Keep the original `reports.sqlite`, inputs and calculation together on private persistent disk. The queue stores plain text. Restore missing files before continuing. Finish pending jobs with their original code before editing the calculation. A crash can repeat the computation, so keep external writes and payments out of it.
+
+This CLI assumes one trusted operator. For a web app, [derive the owner from the signed-in user](https://github.com/primitivesystemsdev/examples/tree/1b99300944e97a74850610df1ab8c9f8e0cfde5c/python/first_worker/app_jobs) on every request and authorize work before saving it.
+
+The [MIT license](LICENSE) covers this generated example, including its worker and calculation.

@@ -1,0 +1,11 @@
+contract = 1
+id = "invoices"
+name = "Invoice matching on one machine"
+description = "A local Python CLI and SQLite job queue with a separate worker command. Recover the original request after a lost reply and reject a changed calculation or payment."
+version = "1"
+kind = "cli"
+status = "experimental"
+supported_python = ["3.11", "3.12", "3.13", "3.14"]
+dependencies = []
+security_posture = "One trusted operator on a private persistent disk. The queue holds inputs and results in plain text. The worker runs reviewed local Python with your permissions. No web authentication, network calls, or external services."
+lifecycle_commands = ["uv run python -m unittest discover -s tests"]

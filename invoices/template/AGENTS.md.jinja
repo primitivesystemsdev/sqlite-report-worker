@@ -1,0 +1,9 @@
+# Local report worker
+
+Run `uv run python -m unittest discover -s tests` to check the generated project. The tests use temporary queues.
+
+Keep the original `reports.sqlite`, input and calculation together. After a lost reply use
+`uv run python -m {{ package_name }} check november sample.json` with the original ID and file.
+Never initialize a replacement or save another request to find out what happened.
+Confirm the user wants the calculation run and review `{{ package_name }}/calculation.py` before using `work`.
+Keep this worker on one machine with persistent disk. No network or credentials are needed.
