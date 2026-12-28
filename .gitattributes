@@ -1,0 +1,2 @@
+*.py text eol=lf
+*.jinja text eol=lf

@@ -1,0 +1,7 @@
+contract = 1
+id = "sqlite-report-worker"
+name = "SQLite report worker"
+description = "Save a report request, close the submitting process and finish it with one worker on the same disk."
+version = "1.0.0"
+categories = ["worker", "cli"]
+keywords = ["sqlite", "reports", "background jobs", "invoices"]
