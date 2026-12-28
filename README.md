@@ -2,6 +2,8 @@
 
 A customer closes the tab before a report finishes. Can you recover the request and run exactly that report after the app exits?
 
+**Starting a Typer CLI?** [Add a report command to CLI Starter](cpa/README.md) with Create Awesome Python App. If you used `my-cli report save`, [check that request in the original CLI project](cpa/template/docs/SQLITE_REPORTS_GUIDE.md#check-the-request).
+
 This [pytemplate-uv](https://github.com/yuxuzi/pytemplate-uv) pack gives you a Python CLI, a local SQLite queue and a separate worker command. The sample asks how few invoices can explain a payment of 125 cents. The three invoices are for 50, 75 and 200 cents.
 
 Use this for a single operator on one machine with persistent disk. Keep short work inline if losing it is acceptable. Use a shared queue if callers and workers run on different machines.

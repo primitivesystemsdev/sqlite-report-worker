@@ -1,0 +1,9 @@
+
+
+def _register_reports() -> None:
+    from cli_app.commands.reports import commands
+
+    app.add_typer(commands, name="report")
+
+
+_register_reports()
