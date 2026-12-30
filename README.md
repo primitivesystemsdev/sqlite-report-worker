@@ -48,6 +48,29 @@ uv run python -m late_reports check november sample.json
 
 Expect `"minimumInvoices": 2`. A missing reply calls for another `check` with the original ID and input. Never initialize a replacement database to recover a request.
 
+## Check readiness from a shell script
+
+The generated `check` command exits successfully for both pending and finished reports.
+If a script needs to wait for an answer, save [report_status.py](shell-status/report_status.py)
+beside `sample.json` in the **original** `late-reports` project from the steps above.
+It uses the generated package name `late_reports`. Review the script first.
+uv installs Cyclopts 5.3.0 in a separate script environment.
+
+```sh
+uv run report_status.py november sample.json
+```
+
+| Exit code | Meaning | Next step |
+| --- | --- | --- |
+| 0 | Ready, including a completed search with no exact match | Use the answer. |
+| 3 | Pending | Check again later. If you run the worker yourself, follow [the worker steps](#check-the-request). |
+| Any other code | No confirmed answer | Stop. Check the original files, request and environment. |
+
+For the sample, expect `pending` before the worker runs and `ready: minimumInvoices=2`
+afterward. The command only checks. It never creates a queue, submits a request or runs work.
+A single [Cyclopts return object](https://github.com/BrianPugh/cyclopts/blob/7c25873c56eb3c9c0d56cd6df4042065405d7b3c/docs/source/packaging.rst#custom-return-code-protocol)
+controls both the message and the exit code, so a script can branch without parsing text.
+
 ## If you edited or lost sample.json
 
 Only for the [original sample](invoices/template/sample.json), run this in the same `late-reports` project. It creates a separate input file and checks the saved request. It won't overwrite either file or start a worker.
