@@ -64,6 +64,32 @@ to `/api/reports/november`. A 202 means the request was saved. If the reply is l
 GET the same URL as the same owner. Match the ID, revision and input digest to the original approval.
 Stop on a missing or mismatched receipt. Never resubmit or initialize another queue to recover it.
 
+## Use invoices from your app
+
+In the test, one invoice changes from 200 cents to 125 cents after the POST.
+Now one invoice covers the payment. The saved report still needs two.
+
+[`invoice_batch` in the test](first_post.py) reads one owner's invoices for one
+month in invoice ID order. Adapt the query to your schema. Use the authenticated
+owner, a unique sort key and integer cents. The query asks for 101 rows so it
+can reject an oversized batch instead of silently dropping invoices.
+
+Before POST, store the exact ordered batch with the owner, fresh request ID
+and approved calculation revision in your app's approval record. Send that
+batch as the JSON body. If you lose the reply, use the stored batch to check
+the receipt's `inputSha256` after checking the owner, ID and revision.
+
+```python
+import hashlib
+from report_jobs.jobs import encode
+
+expected = hashlib.sha256(encode(stored_batch).encode()).hexdigest()
+if receipt["inputSha256"] != expected:
+    raise ValueError("Check the original approval before running this report.")
+```
+
+For corrected amounts, get a new approval and use a fresh ID.
+
 ## Choose which report runs
 
 For one specific request, follow `run_approved` in [first_post.py](first_post.py) in a trusted worker process.
