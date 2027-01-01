@@ -1,10 +1,13 @@
 # Run one FastAPI report after a lost 202
 
+**Starting with your own function?** [Try a sales total with refunds](#try-a-sales-total-with-refunds) in a new folder.
+For a report you already submitted, keep the original code and queue and check the same URL as the same user.
+
 Two customers ask for `november` with the same invoice amounts. One loses the reply.
 Can you finish just that customer's report, even though the other request arrived first?
 
 Use this for new reports on one machine with persistent disk and one worker.
-The FastAPI package below uses the same SQLite queue code and calculation as the
+The 0.0.6 invoice example uses the same SQLite queue code and calculation as the
 [v1.0.0 template](https://github.com/primitivesystemsdev/sqlite-report-worker/tree/v1.0.0/invoices/template).
 You can skip generating the CLI.
 
@@ -101,3 +104,42 @@ GET the same URL again as that owner and verify the result.
 For ordinary queue processing, `python3 -EBS -m report_jobs work "$REPORT_DB"` takes the oldest
 pending request for this revision across all owners. Here it would run owner 2's report first.
 Use only one worker at a time.
+
+## Try a sales total with refunds
+
+A shop approves 1,700 cents in sales, a 500-cent refund and another 2,300 cents
+in sales. The refund grows to 900 before the worker starts. Should the report
+show 3,500 or 3,100 cents?
+
+The 0.0.6 invoice router rejects a sales request. For a **new** report, save
+[first_sales.py](first_sales.py) and the [0.0.15 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-1d814551/primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl)
+in an empty private folder. Review the [generator](https://github.com/primitivesystemsdev/examples/blob/1d814551a6f980d911316e28d5096063832bfdb9/python/first_worker/scaffold.py)
+and test. Use Bash or Zsh, shasum and Python 3.11+ with SQLite from that folder.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.15-py3-none-any.whl
+printf '%s  %s\n' '9814e2fb9664769cce2234b2c0383c844ff5b0301ebc3c2bc00a6d50e0f91c35' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' sales_jobs --app-jobs
+```
+
+Stop on error. Replace **only the new** `sales_jobs/calculation.py` with your
+repeatable function. Here is the version the test expects.
+
+```python
+def calculate(batch):
+    return {"netCents": sum(batch["cents"])}
+```
+
+Run `python3 -EsB first_sales.py` with FastAPI, Pydantic 2 and HTTPX installed.
+Or use the isolated uv command above with `first_sales.py` in place of `first_post.py`.
+Expect `OK` and **3,500 cents**. The shop saved the original approval before
+POST. The worker rejects a different queue with the same owner and ID but
+changed amounts. The test uses synthetic sign-in and temporary files.
+
+To adapt it, change the `Sales` model, ledger query and expected result together.
+Mount `reports(..., batch_model=Sales)` with your real sign-in and approval
+lookup. Keep the validated batch, owner, ID and reviewed calculation revision
+in your app. For a lost reply, check that owner's receipt against that record.
+Pass the original approval to `work_approved` as in `finish`. Give the corrected
+refund a new ID and approval.
